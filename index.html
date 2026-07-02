@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WELCOME TO GURDIAL: THE iPAD KID'S MIND</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fdf6e8;
+    --ink:#1a1a1a;
+    --pink:#ff6f91;
+    --yellow:#ffd23f;
+    --blue:#5aa9e6;
+    --green:#7bc47f;
+    --purple:#a06cd5;
+    --red:#e6553a;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:var(--paper);
+    background-image:radial-gradient(circle, #e8dcc0 1px, transparent 1px);
+    background-size:18px 18px;
+    font-family:'Patrick Hand', cursive;
+    color:var(--ink);
+    overflow:hidden;
+  }
+  h1,h2,h3, .title-font{ font-family:'Kalam', cursive; }
+
+  #app{ position:relative; width:100vw; height:100vh; }
+  .screen{
+    position:absolute; inset:0;
+    display:none;
+    align-items:center; justify-content:center;
+    flex-direction:column;
+    text-align:center;
+    padding:20px;
+  }
+  .screen.active{ display:flex; }
+
+  .wobble-box{
+    background:#fff;
+    border:3px solid var(--ink);
+    border-radius:16px 24px 18px 22px / 20px 16px 24px 18px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:28px 32px;
+    max-width:560px;
+  }
+
+  button.doodle-btn{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:1.1rem;
+    background:var(--yellow);
+    border:3px solid var(--ink);
+    border-radius:14px 20px 16px 18px / 18px 14px 22px 16px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:12px 22px;
+    cursor:pointer;
+    margin:8px;
+    transition:transform .08s ease;
+  }
+  button.doodle-btn:hover{ transform:translate(-2px,-2px); background:var(--pink); }
+  button.doodle-btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+
+  /* ---------- TITLE SCREEN ---------- */
+  #title-screen h1{ font-size:2.6rem; margin:0 0 4px; transform:rotate(-2deg); }
+  #title-screen .sub{ font-size:1.3rem; margin-bottom:14px; }
+  .chocolate-emoji{ font-size:3rem; }
+  .instructions li.disclaimer-li{ font-style:italic; color:#888; }
+  .instructions{
+    background:var(--paper); border:2px dashed var(--ink); border-radius:12px;
+    padding:12px 16px 12px 34px; margin:14px 0; text-align:left;
+  }
+  .instructions-title{ font-family:'Kalam'; font-weight:700; font-size:1rem; margin-bottom:6px; margin-left:-18px; }
+  .instructions ol{ margin:0; padding-left:0; font-size:.92rem; line-height:1.45; }
+  .instructions li{ margin-bottom:6px; }
+
+  /* ---------- GAME SCREEN ---------- */
+  #game-screen{ padding:0; }
+  #hud{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 16px;
+    background:#fff;
+    border-bottom:3px solid var(--ink);
+    font-size:.95rem;
+    z-index:20;
+  }
+  .stat{ display:flex; align-items:center; gap:6px; }
+  .bar{
+    width:110px; height:12px; border:2px solid var(--ink); border-radius:6px;
+    background:#eee; overflow:hidden;
+  }
+  .bar-fill{ height:100%; transition:width .25s ease; }
+  #energy-fill{ background:var(--green); }
+  #vibe-fill{ background:var(--purple); }
+
+  #map{
+    position:relative;
+    width:100%; height:100%;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,0,0,.05) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,0,0,.05) 40px);
+  }
+  .hotspot{
+    position:absolute;
+    width:110px;height:110px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:3.4rem;
+    background:#fff;
+    border:3px solid var(--ink);
+    border-radius:16px 22px 18px 20px / 20px 16px 24px 18px;
+    box-shadow:3px 3px 0 var(--ink);
+    user-select:none;
+    cursor:pointer;
+  }
+  .hotspot:hover{ background:#fff9e8; }
+  .hotspot.done{ opacity:.4; cursor:default; }
+  .hotspot .label{
+    position:absolute; bottom:-30px; width:150px; left:50%; transform:translateX(-50%);
+    font-size:.78rem; font-family:'Kalam';
+    white-space:normal; text-align:center; color:#555;
+  }
+  #player{
+    position:absolute; width:56px; height:56px;
+    font-size:2.6rem; line-height:56px; text-align:center;
+    transition: left .08s linear, top .08s linear;
+    z-index:10;
+  }
+  #hint{
+    position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+    background:#fff; border:2px solid var(--ink); border-radius:10px;
+    padding:6px 14px; font-size:.85rem; z-index:15; max-width:90%;
+  }
+
+  /* ---------- POPUP HEAD / SKIT ---------- */
+  #popup-head{
+    position:fixed; top:-260px; left:50%; transform:translateX(-50%);
+    width:320px; z-index:100;
+    transition: top .45s cubic-bezier(.34,1.56,.64,1);
+    text-align:center;
+    pointer-events:none;
+  }
+  #popup-head.show{ top:20px; }
+  #popup-head .face{ font-size:3.4rem; filter:drop-shadow(3px 3px 0 var(--ink)); }
+  #popup-head .bubble{
+    background:#fff; border:3px solid var(--ink); border-radius:14px;
+    padding:8px 12px; font-family:'Kalam'; font-size:1rem;
+    box-shadow:3px 3px 0 var(--ink);
+    margin-top:-6px;
+  }
+
+  /* ---------- DIALOG MODAL ---------- */
+  #modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.45);
+    display:none; align-items:center; justify-content:center; z-index:50;
+    padding:16px;
+  }
+  #modal-overlay.active{ display:flex; }
+  #modal-box{
+    max-width:500px; width:100%;
+    max-height:90vh; overflow-y:auto;
+  }
+  #modal-box .npc-tag{
+    display:inline-block; background:var(--purple); color:#fff;
+    border:2px solid var(--ink); border-radius:10px; padding:2px 10px;
+    font-family:'Kalam'; font-size:.85rem; margin-bottom:10px;
+    transform:rotate(-2deg);
+  }
+  .tweet-card{
+    background:var(--paper); border:2px dashed var(--ink); border-radius:12px;
+    padding:12px 14px; margin-bottom:14px; text-align:left;
+  }
+  .tweet-card .handle{ font-family:'Kalam'; font-size:.85rem; color:#666; margin-bottom:4px; }
+  .tweet-card .tweet-text{ font-size:1.1rem; line-height:1.35; }
+  #modal-box .prompt-q{ font-size:1rem; font-weight:700; margin-bottom:8px; font-family:'Kalam'; }
+  .choice-btn{
+    display:block; width:100%; text-align:left;
+    font-family:'Patrick Hand'; font-size:1rem;
+    background:#fff; border:2px solid var(--ink); border-radius:10px;
+    padding:10px 14px; margin:8px 0; cursor:pointer;
+  }
+  .choice-btn:hover{ background:var(--yellow); }
+  .choice-btn.correct{ background:var(--green); border-color:var(--ink); }
+  .choice-btn.wrong{ background:#f4c9c0; opacity:.7; }
+  .choice-btn[disabled]{ cursor:default; }
+  .choice-btn .tag-real{ font-family:'Kalam'; font-size:.75rem; display:block; margin-top:3px; }
+  .theory-box{
+    background:#eaf2ff; border:2px dashed var(--blue); border-radius:12px;
+    padding:10px 14px; margin-top:12px; text-align:left; font-size:.92rem; line-height:1.35;
+  }
+  .theory-box .theory-label{ font-family:'Kalam'; font-weight:700; font-size:.85rem; color:var(--blue); display:block; margin-bottom:3px; }
+
+  /* ---------- END SCREEN ---------- */
+  #end-screen h1{ font-size:2.4rem; transform:rotate(-1.5deg); }
+  #end-stats{ font-size:1.1rem; text-align:left; margin:14px 0; }
+  #end-stats div{ margin:4px 0; }
+  #verdict{ font-size:1.3rem; font-weight:700; margin:10px 0; color:var(--pink); }
+  .footer-note{ font-size:.85rem; color:#666; margin-top:10px; }
+
+  .flash{
+    position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:200;
+  }
+  .flash.go{ animation:flashAnim .3s ease; }
+  @keyframes flashAnim{ 0%{opacity:.8;} 100%{opacity:0;} }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TITLE SCREEN -->
+  <div class="screen active" id="title-screen">
+    <div class="wobble-box">
+      <div class="chocolate-emoji">🧃📱</div>
+      <h1>WELCOME TO GURDIAL,<br>AKA THE iPAD KID'S MIND</h1>
+      <div class="sub">Level 1 — Guess How I'd Respond</div>
+      <p style="font-size:.95rem;">Some context: I scroll Twitter so much that my friend put a 2-hour daily limit on the app for me. Naturally, this means I have seen every unhinged startup-founder meme in existence, multiple times, unprompted.</p>
+      <div class="instructions">
+        <div class="instructions-title">HOW TO PLAY</div>
+        <ol>
+          <li>Walk the teddy bear around with <b>arrow keys</b>, or just click a tile directly.</li>
+          <li>Each tile is a real, unhinged thing someone actually said — a founder, my little brother mid car-rant.</li>
+          <li>Pick how you think I'd actually respond.</li>
+          <li class="disclaimer-li">Fair warning: these are 3am opinions. I'm a noticeably calmer, more diplomatic person with 8 hours of sleep in me (see: tile 5).</li>
+          <li>Because I'm also a behavioural nerd, I'll throw in a theory that explains that behaviour. Because why not.</li>
+          <li>🧃 fridge = chocolate milk = my energy source. I lose energy embarrassingly fast in real life too, so keep it topped up.</li>
+          <li>Get through every tile to reach the GP's final office and see your score.</li>
+        </ol>
+      </div>
+      <button class="doodle-btn" onclick="startGame()">▶ START LEVEL 1</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="game-screen">
+    <div id="hud">
+      <div class="stat">🔋 Energy
+        <div class="bar"><div class="bar-fill" id="energy-fill" style="width:100%"></div></div>
+      </div>
+      <div class="stat">🎯 Vibe Match
+        <div class="bar"><div class="bar-fill" id="vibe-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div id="map">
+      <div class="hotspot" style="top:70px; left:40px;" data-id="fridge">🧃<span class="label">choc milk fridge</span></div>
+      <div class="hotspot" style="top:70px; left:370px;" data-id="founder">🧑‍💼<span class="label">LinkedIn founder guy</span></div>
+      <div class="hotspot" style="top:70px; left:700px;" data-id="gp">🧠<span class="label">the "we never fight" cofounders</span></div>
+      <div class="hotspot" style="top:270px; left:40px;" data-id="ipad">📱<span class="label">building in public guy</span></div>
+      <div class="hotspot" style="top:270px; left:370px;" data-id="couch">🛋️<span class="label">sleep-is-for-the-weak guy</span></div>
+      <div class="hotspot" style="top:270px; left:700px;" data-id="heart">💔<span class="label">single till Series B guy</span></div>
+      <div class="hotspot" style="top:470px; left:40px;" data-id="graveyard">📊<span class="label">"category creator" guy</span></div>
+      <div class="hotspot" style="top:470px; left:370px;" data-id="carbro">🚗<span class="label">little brother's car rant</span></div>
+      <div class="hotspot" style="top:470px; left:700px;" data-id="door">🚪<span class="label">the GP, final round</span></div>
+      <div id="player">🧸</div>
+    </div>
+    <div id="hint">arrow keys to walk, or just click a tile</div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="screen" id="end-screen">
+    <div class="wobble-box">
+      <div style="font-size:2.6rem;">🎉🧃🎉</div>
+      <h1>TADA.</h1>
+      <div style="font-size:1.2rem; margin-bottom:6px;">You've reached the end of Level 1.</div>
+      <div id="end-stats"></div>
+      <div id="verdict"></div>
+      <p>If you want to know how Level 2 goes (spoiler: real due diligence, more chocolate milk, and me being annoyingly right about founder red flags) —</p>
+      <p style="font-size:1.3rem;"><b>hire me.</b></p>
+      <button class="doodle-btn" onclick="restartGame()" style="margin-top:14px;">↻ replay level 1</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- popup head skit -->
+<div id="popup-head">
+  <div class="face" id="popup-face">😳</div>
+  <div class="bubble" id="popup-text">wait what</div>
+</div>
+
+<!-- modal dialog -->
+<div id="modal-overlay">
+  <div class="wobble-box" id="modal-box">
+    <div class="npc-tag" id="modal-tag">NPC</div>
+    <div class="tweet-card">
+      <div class="handle" id="modal-handle">@some_founder</div>
+      <div class="tweet-text" id="modal-tweet">...</div>
+    </div>
+    <div class="prompt-q">How would Gurdial actually respond?</div>
+    <div id="modal-choices"></div>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+
+<script>
+/* =========================================================
+   CONTENT BLOCK — edit freely, this is all the game's copy.
+   Each card: the absurd tweet + 3 possible Gurdial reactions,
+   exactly one marked correct:true (her real voice).
+   ========================================================= */
+const CARDS = {
+  founder: {
+    npcTag: '🧑‍💼 LinkedIn founder guy',
+    handle: '@foundermode_dave · LinkedIn',
+    tweet: '"What did homelessness teach me about B2B sales? Grit. Resilience. Never giving up on the follow-up email. 🙏 #Founder #Grind"',
+    choices: [
+      { label: 'My dad\'s been a truck driver for 20 years. He taught me about b2b sales. Not... that.', correct:true, faceRight:'😐', reactRight:'yep. that\'s the one.', faceWrong:'😬', reactWrong:'close, but she\'d have called it out faster.' },
+      { label: 'Saving this to my "founder wisdom" Notion page, right between "move fast" and "sleep is for Q1."', correct:false, faceWrong:'🫠', reactWrong:'nope — she does not keep a wisdom Notion page, and neither should you.' },
+      { label: 'Stealing this for slide 4, right after "huge TAM."', correct:false, faceWrong:'🙃', reactWrong:'nope — she would never help him lie to investors better.' },
+    ],
+    theory: 'Narrative fallacy (Taleb): we\'re wired to turn random hardship into a tidy "lesson," especially when it makes us look self-made. My dad driving trucks for 20 years is a real thing that shaped me — it\'s not a LinkedIn parable, and pretending it is would be worse than saying nothing.'
+  },
+  gp: {
+    npcTag: '🧠 The "we never fight" cofounders',
+    handle: '@cofoundergoals · X',
+    tweet: '"4 years, zero disagreements. If you know, you know. #CofounderGoals #Partnership"',
+    choices: [
+      { label: 'Goals. I want a business partner I\'ve never once disagreed with, and also apparently neither of us has ever had a real conversation.', correct:false, faceWrong:'🥲', reactWrong:'nope — she does not believe in relationship goals derived from cap tables.' },
+      { label: 'That\'s not a love story, that\'s a red flag with a cap table.', correct:true, faceRight:'😏', reactRight:'yep. she said what she said.', faceWrong:'😅', reactWrong:'close — she\'d have gone somehow blunter.' },
+      { label: 'Wow, so aligned! Very cult-coded, love that for you.', correct:false, faceWrong:'🙃', reactWrong:'nope — that\'s the fake-nice-VC answer, not hers.' },
+    ],
+    theory: 'Groupthink (Janis, 1972): the absence of visible conflict usually means dissent is being suppressed, not that it doesn\'t exist. Zero disagreements in 4 years isn\'t alignment, it\'s a sign someone stopped speaking up.'
+  },
+  ipad: {
+    npcTag: '📱 Building in public guy',
+    handle: '@buildinpublic_kai · X',
+    tweet: '"Day 47 of building in public. Still haven\'t shipped a single feature but the personal brand? Thriving. 🚀 #BuildInPublic"',
+    choices: [
+      { label: 'The algorithm loves a journey, and so does my mortgage broker, unfortunately.', correct:false, faceWrong:'🫠', reactWrong:'nope — way too nice (and too self-aware about mortgages) for her.' },
+      { label: 'Day 47 of you not shipping. Iconic, but not funded.', correct:true, faceRight:'😐', reactRight:'yep. blunt and correct, as usual.', faceWrong:'😬', reactWrong:'close — but she\'d have made it shorter and meaner.' },
+      { label: 'Respectfully, the personal brand is doing more shipping than your engineering team.', correct:false, faceWrong:'🙃', reactWrong:'nope — good line, wrong direction, she does not think personal brand is a moat.' },
+    ],
+    theory: 'Impression management: optimizing how you look doing the work is a different (and much easier) task than doing the work. When the brand keeps growing and the product doesn\'t, that gap is the actual signal.',
+    // she's an iPad kid — small self-deprecating aside energy cost regardless of answer
+    extraEnergy: -10,
+    extraNote: 'she got distracted scrolling before answering. energy -10.'
+  },
+  couch: {
+    npcTag: '🛋️ Sleep-is-for-the-weak guy',
+    handle: '@grindsetguru · X',
+    tweet: '"Sleep is a competitive advantage. I chose to skip it. 💪 #Grindset #5amClub"',
+    choices: [
+      { label: 'Same, I run on cortisol, cold brew, and mild delusion.', correct:false, faceWrong:'😵', reactWrong:'nope — she needs her 8 hours, no shame.' },
+      { label: 'Sleep when funded, cry when acquired.', correct:false, faceWrong:'🙃', reactWrong:'nope — she\'d never say this, she loses energy embarrassingly fast as it is.' },
+      { label: 'Sleep IS a competitive advantage. That\'s why I get 8 hours and you don\'t.', correct:true, faceRight:'😌', reactRight:'yep. she will not be skipping her nap for your grindset.', faceWrong:'😅', reactWrong:'close — but hers flips the logic on him.' },
+    ],
+    theory: 'Hyperbolic discounting: grindset culture trades long-term cognitive performance for short-term hustle-signaling. She runs out of energy fast on a good day — skipping sleep on top of that isn\'t discipline, it\'s just a bad trade.',
+    extraEnergy: 15,
+    extraNote: 'power nap logic applies regardless. energy +15.'
+  },
+  heart: {
+    npcTag: '💔 Single till Series B guy',
+    handle: '@seriesb_or_bust · X',
+    tweet: '"Single until Series B. Dating is a distraction from product-market fit. 📈"',
+    choices: [
+      { label: 'Series B is not a personality. Text me back.', correct:true, faceRight:'😏', reactRight:'yep. immediate, blunt, correct.', faceWrong:'😅', reactWrong:'close — she\'d have been even more direct.' },
+      { label: 'Love is just an unvalidated hypothesis with a bad conversion rate.', correct:false, faceWrong:'🫠', reactWrong:'nope — too try-hard-funny for her, she doesn\'t reach that far.' },
+      { label: 'Relatable — my Google Calendar has seen things my situationship never will.', correct:false, faceWrong:'🙃', reactWrong:'nope — she can\'t even pretend to relate to that.' },
+    ],
+    theory: 'Identity fusion: when self-worth gets fully merged with a funding milestone, everything outside the startup — including dating — gets treated as a threat to that identity instead of just, you know, a life. She\'d call that out on sight, not romanticize it.'
+  },
+  graveyard: {
+    npcTag: '📊 "Category creator" guy',
+    handle: '@bluocean_bro · X',
+    tweet: '"We don\'t have competitors. We\'re category creators. 🌊 #BlueOcean"',
+    choices: [
+      { label: 'Blue ocean energy, love that — very "no other swimmers because no one else found the pool."', correct:false, faceWrong:'🫠', reactWrong:'nope — good bit, but she does not do blue ocean energy.' },
+      { label: 'Love that reframe, very "we\'re not lost, we\'re pioneering."', correct:false, faceWrong:'🙃', reactWrong:'nope — she\'d never help him lie to investors better.' },
+      { label: 'Cool, so no market either?', correct:true, faceRight:'😐', reactRight:'yep. she went straight for the jugular, politely.', faceWrong:'😬', reactWrong:'close — hers is shorter and lands harder.' },
+    ],
+    theory: 'Motivated reasoning: reframing "no validated market" as "category creation" is a linguistic dodge, not a strategy. If there were real comps, he\'d be naming them instead of renaming the category.'
+  },
+  carbro: {
+    npcTag: '🚗 My 13-year-old brother, unprompted',
+    handle: 'mid-dinner, no one asked',
+    tweet: '"—and THAT\'S why the twin-turbo V6 actually matters more than the horsepower number, because torque delivery is—" (this has been going on for eleven minutes)',
+    choices: [
+      { label: 'Oh totally, the piston-displacement torque ratio thing, groundbreaking, incredible really.', correct:false, faceWrong:'🫠', reactWrong:'nope — she does not fake expertise, she can\'t lie convincingly to save her life, and that was gibberish anyway.' },
+      { label: 'Oh cool. Is it a Toyota?', correct:true, faceRight:'😐', reactRight:'yep. this is her one car fact and she deploys it every single time.', faceWrong:'😅', reactWrong:'close — but it\'s specifically Toyota, always Toyota.' },
+      { label: 'Cool, cool — anyway, so as I was saying about my situationship—', correct:false, faceWrong:'🙃', reactWrong:'nope — she\'d never actually shut him down, she just doesn\'t fake knowing the details.' },
+    ],
+    theory: 'Self-disclosure reward (Tamir & Mitchell, 2012): talking about your own interests activates the same brain reward circuitry as food or money. He doesn\'t need her to know cars, he needs an audience — so she asks one honest question ("is it a Toyota?"), doesn\'t pretend to know more, and lets him run. That\'s the whole debate strategy: don\'t fake the content, just genuinely want the person to keep talking.'
+  },
+  door: {
+    npcTag: '🧠 The GP, final round',
+    handle: '@kfund_gp',
+    tweet: '"Honestly — I don\'t want a VC on my board, I want a friend who happens to write checks."',
+    choices: [
+      { label: 'Aww, let\'s grab a coffee and manifest the round together.', correct:false, faceWrong:'🫠', reactWrong:'nope — too soft for her.' },
+      { label: 'Totally, we\'re basically family here — well, family with a 2x liquidation preference.', correct:false, faceWrong:'🙃', reactWrong:'nope — funny, but she doesn\'t do fake-family energy at all, not even ironically.' },
+      { label: 'I can be blunt or I can be your friend. Pick one — blunt is more useful.', correct:true, faceRight:'😌', reactRight:'yep. exactly the pitch.', faceWrong:'😅', reactWrong:'close — but hers is the one that actually gets her hired.' },
+    ],
+    theory: 'Cialdini\'s liking principle: people say yes to people they like — which is exactly why "let\'s just be friends" can be a soft manipulation move dressed up as warmth. She\'d rather be clear than liked. Clarity survives a board meeting; rapport alone doesn\'t.'
+  }
+};
+
+/* ---------------- STATE ---------------- */
+const state = {
+  energy: 100,
+  correctGuesses: 0,
+  totalGuesses: 0,
+  chocolateMilk: 0,
+  visited: {},
+  pos: { x: 40, y: 200 },
+  moving: {up:false,down:false,left:false,right:false},
+};
+const MAP_W = 860, MAP_H = 620, PLAYER_SIZE = 56, HOT_SIZE = 110;
+let gameLoopId = null;
+
+const hotspots = {
+  fridge:    {x:40,  y:70},
+  founder:   {x:370, y:70},
+  gp:        {x:700, y:70},
+  ipad:      {x:40,  y:270},
+  couch:     {x:370, y:270},
+  heart:     {x:700, y:270},
+  graveyard: {x:40,  y:470},
+  carbro:    {x:370, y:470},
+  door:      {x:700, y:470},
+};
+
+/* ---------------- SCREENS ---------------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame(){
+  showScreen('game-screen');
+  resetState();
+  document.querySelectorAll('.hotspot').forEach(h=>h.classList.remove('done'));
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function restartGame(){
+  cancelAnimationFrame(gameLoopId);
+  showScreen('title-screen');
+}
+
+function resetState(){
+  state.energy = 100;
+  state.correctGuesses = 0;
+  state.totalGuesses = 0;
+  state.chocolateMilk = 0;
+  state.visited = {};
+  state.pos = {x:40, y:200};
+  updateHUD();
+}
+
+/* ---------------- MOVEMENT ---------------- */
+function onKeyDown(e){
+  if(document.getElementById('modal-overlay').classList.contains('active')) return;
+  if(e.key==='ArrowUp') state.moving.up=true;
+  if(e.key==='ArrowDown') state.moving.down=true;
+  if(e.key==='ArrowLeft') state.moving.left=true;
+  if(e.key==='ArrowRight') state.moving.right=true;
+}
+function onKeyUp(e){
+  if(e.key==='ArrowUp') state.moving.up=false;
+  if(e.key==='ArrowDown') state.moving.down=false;
+  if(e.key==='ArrowLeft') state.moving.left=false;
+  if(e.key==='ArrowRight') state.moving.right=false;
+}
+
+function gameLoop(){
+  const speed = 4;
+  let moved=false;
+  if(!document.getElementById('modal-overlay').classList.contains('active')){
+    if(state.moving.up){ state.pos.y -= speed; moved=true; }
+    if(state.moving.down){ state.pos.y += speed; moved=true; }
+    if(state.moving.left){ state.pos.x -= speed; moved=true; }
+    if(state.moving.right){ state.pos.x += speed; moved=true; }
+    state.pos.x = Math.max(0, Math.min(MAP_W-PLAYER_SIZE, state.pos.x));
+    state.pos.y = Math.max(0, Math.min(MAP_H-PLAYER_SIZE, state.pos.y));
+    const player = document.getElementById('player');
+    player.style.left = state.pos.x+'px';
+    player.style.top = state.pos.y+'px';
+
+    if(moved){
+      drainEnergy(0.15);
+      checkCollisions();
+    }
+  }
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function checkCollisions(){
+  for(const id in hotspots){
+    const h = hotspots[id];
+    const dx = Math.abs((state.pos.x+PLAYER_SIZE/2) - (h.x+HOT_SIZE/2));
+    const dy = Math.abs((state.pos.y+PLAYER_SIZE/2) - (h.y+HOT_SIZE/2));
+    if(dx < 80 && dy < 80 && !state.visited[id]){
+      triggerHotspot(id);
+    }
+  }
+}
+
+/* click-to-interact, in addition to walking into a tile */
+document.querySelectorAll('.hotspot').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const id = el.dataset.id;
+    if(!document.getElementById('game-screen').classList.contains('active')) return;
+    if(document.getElementById('modal-overlay').classList.contains('active')) return;
+    if(state.visited[id]) return;
+    triggerHotspot(id);
+  });
+});
+
+/* ---------------- STAT HELPERS ---------------- */
+function updateHUD(){
+  document.getElementById('energy-fill').style.width = Math.max(0,state.energy)+'%';
+  const vibe = state.totalGuesses ? Math.round((state.correctGuesses/state.totalGuesses)*100) : 0;
+  document.getElementById('vibe-fill').style.width = vibe+'%';
+}
+function drainEnergy(amt){
+  state.energy = Math.max(0, state.energy - amt);
+  updateHUD();
+  if(state.energy <= 0 && !state.visited['couch']){
+    forceNap();
+  }
+}
+function flashScreen(){
+  const f = document.getElementById('flash');
+  f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+}
+
+function popupHead(face, text, delay=0){
+  setTimeout(()=>{
+    document.getElementById('popup-face').textContent = face;
+    document.getElementById('popup-text').textContent = text;
+    const el = document.getElementById('popup-head');
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'), 1900);
+  }, delay);
+}
+
+function markHotspotDone(id){
+  const el = document.querySelector('.hotspot[data-id="'+id+'"]');
+  if(el) el.classList.add('done');
+}
+
+/* ---------------- GUESS CARD MODAL ---------------- */
+function openCard(id){
+  const card = CARDS[id];
+  document.getElementById('modal-tag').textContent = card.npcTag;
+  document.getElementById('modal-handle').textContent = card.handle;
+  document.getElementById('modal-tweet').textContent = card.tweet;
+  const wrap = document.getElementById('modal-choices');
+  wrap.innerHTML = '';
+
+  // shuffle choices so the correct answer isn't always in the same slot
+  const shuffled = [...card.choices].sort(()=>Math.random()-0.5);
+
+  let answered = false;
+  shuffled.forEach(c=>{
+    const btn = document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML = c.label;
+    btn.onclick = ()=>{
+      if(answered) return;
+      answered = true;
+      state.totalGuesses++;
+      if(c.correct) state.correctGuesses++;
+
+      // reveal all buttons
+      wrap.querySelectorAll('.choice-btn').forEach((b,i)=>{
+        b.disabled = true;
+      });
+      Array.from(wrap.children).forEach((b, i)=>{
+        if(shuffled[i].correct){
+          b.classList.add('correct');
+          b.innerHTML += '<span class="tag-real">✅ this is what she actually said</span>';
+        } else if(shuffled[i]===c){
+          b.classList.add('wrong');
+        }
+      });
+
+      if(card.extraEnergy){
+        state.energy = Math.max(0, Math.min(100, state.energy + card.extraEnergy));
+      }
+      updateHUD();
+
+      const face = c.correct ? c.faceRight : c.faceWrong;
+      const react = c.correct ? c.reactRight : c.reactWrong;
+      popupHead(face || (c.correct ? '😌':'😅'), react || (c.correct?'yep, that\'s her.':'not quite her.'), 150);
+
+      if(card.theory){
+        const theoryBox = document.createElement('div');
+        theoryBox.className = 'theory-box';
+        theoryBox.innerHTML = '<span class="theory-label">🧠 the behavioural science take:</span>' + card.theory;
+        wrap.appendChild(theoryBox);
+      }
+
+      const contBtn = document.createElement('button');
+      contBtn.className='doodle-btn';
+      contBtn.style.marginTop='10px';
+      contBtn.textContent = (id==='door') ? 'see results →' : 'continue';
+      contBtn.onclick = ()=>{
+        closeModal();
+        markHotspotDone(id);
+        if(id==='door'){
+          setTimeout(showEndScreen, 700);
+        }
+      };
+      wrap.appendChild(contBtn);
+    };
+    wrap.appendChild(btn);
+  });
+
+  document.getElementById('modal-overlay').classList.add('active');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('active');
+}
+
+/* ---------------- HOTSPOT DISPATCH ---------------- */
+function triggerHotspot(id){
+  state.visited[id] = true;
+
+  if(id==='fridge'){
+    state.chocolateMilk++;
+    state.energy = Math.min(100, state.energy + 40);
+    updateHUD();
+    flashScreen();
+    popupHead('🥛','EMERGENCY CHOCOLATE MILK ACQUIRED. energy +40.', 100);
+    markHotspotDone(id);
+    return;
+  }
+
+  if(CARDS[id]){
+    if(CARDS[id].extraNote){
+      popupHead('👀', CARDS[id].extraNote, 50);
+      setTimeout(()=>openCard(id), 700);
+    } else {
+      openCard(id);
+    }
+    return;
+  }
+}
+
+function forceNap(){
+  if(state.visited['couch']) return;
+  popupHead('😴','you have run out of energy. this is called Tuesday.', 100);
+  state.energy = 30;
+  updateHUD();
+}
+
+/* ---------------- END ---------------- */
+function showEndScreen(){
+  cancelAnimationFrame(gameLoopId);
+  document.removeEventListener('keydown', onKeyDown);
+  document.removeEventListener('keyup', onKeyUp);
+
+  const vibe = state.totalGuesses ? Math.round((state.correctGuesses/state.totalGuesses)*100) : 0;
+
+  const stats = document.getElementById('end-stats');
+  stats.innerHTML = `
+    <div>🔋 Energy remaining: <b>${Math.round(state.energy)}%</b> (yes, embarrassing, we know)</div>
+    <div>🎯 Vibe Match: <b>${vibe}%</b> (${state.correctGuesses}/${state.totalGuesses} correct)</div>
+    <div>🧃 Chocolate milk consumed: <b>${state.chocolateMilk}</b></div>
+  `;
+
+  let verdict;
+  if(vibe === 100) verdict = 'Verdict: you have somehow fully downloaded my personality. slightly concerning. extremely hireable together.';
+  else if(vibe >= 70) verdict = 'Verdict: scarily accurate. we\'d get along.';
+  else if(vibe >= 40) verdict = 'Verdict: decent read. you\'d learn fast.';
+  else verdict = 'Verdict: we should talk. in person. preferably over chocolate milk.';
+  document.getElementById('verdict').textContent = verdict;
+
+  showScreen('end-screen');
+}
+</script>
+</body>
+</html>
